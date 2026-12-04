@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F17">
+  <meta name="description" content="Práctica Semana 13: geolocalización, mapas y acceso al dispositivo en PWA.">
+  <title>GeoPWA · Explorador de ubicación</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="GeoPWA">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./vendor/leaflet/leaflet.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="fx-scanlines" aria-hidden="true"></div>
+  <div class="fx-vignette" aria-hidden="true"></div>
+  <div class="fx-sweep" aria-hidden="true"></div>
+
+  <header>
+    <a class="brand" href="./">
+      <span class="brand-icon" aria-hidden="true">
+        <span class="brand-dot"></span>
+        <span class="brand-reticle"></span>
+      </span>
+      <span class="brand-text">GEO<span>PWA</span></span>
+      <span class="brand-tag">TELEMETRY&nbsp;UNIT&nbsp;·&nbsp;v1.0</span>
+    </a>
+    <span id="conexion" class="badge">EN LÍNEA</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <span class="eyebrow">// SEMANA 13 · ACCESO AL DISPOSITIVO</span>
+      <h1>Tu ubicación.<br><span>Un mundo por explorar.</span></h1>
+      <p>Encuentra tu posición, sigue tu recorrido y elige un destino en el mapa.</p>
+    </section>
+
+    <div class="workspace">
+      <aside>
+        <section class="card panel-pos" style="--i:1">
+          <div class="radar-scope" aria-hidden="true">
+            <span class="radar-crosshair"></span>
+            <span class="radar-core"></span>
+            <span class="radar-ring r1"></span>
+            <span class="radar-ring r2"></span>
+            <span class="radar-ring r3"></span>
+            <span class="radar-sweep"></span>
+          </div>
+          <div class="panel-head"><span class="eyebrow">01 / TU POSICIÓN</span><span class="panel-no">POS-01</span></div>
+          <h2>¿Dónde estás?</h2>
+          <p>La ubicación se solicita únicamente cuando tú lo indicas.</p>
+
+          <button id="btn-ubicar" class="primary">◎ Obtener ubicación</button>
+          <div class="pair">
+            <button id="btn-seguir">Iniciar seguimiento</button>
+            <button id="btn-detener" disabled>Detener</button>
+          </div>
+
+          <div id="estado" role="status" aria-live="polite">Listo para explorar.</div>
+
+          <div class="readout" aria-label="Coordenadas actuales">
+            <div class="readout-cell">
+              <span class="readout-label">LAT</span>
+              <span class="readout-value" id="latitud">—</span>
+              <span class="readout-unit">grados · decimales</span>
+            </div>
+            <div class="readout-cell">
+              <span class="readout-label">LON</span>
+              <span class="readout-value" id="longitud">—</span>
+              <span class="readout-unit">grados · decimales</span>
+            </div>
+            <div class="readout-cell">
+              <span class="readout-label">± ACC</span>
+              <span class="readout-value" id="precision">—</span>
+              <span class="readout-unit">precisión estimada</span>
+            </div>
+          </div>
+
+          <dl class="telemetry">
+            <div><dt>Última actualización</dt><dd id="hora">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="card" style="--i:2">
+          <div class="panel-head"><span class="eyebrow">02 / RETO DE LABORATORIO</span><span class="panel-no">NAV-02</span></div>
+          <h2>Elige tu destino</h2>
+          <p>Haz clic en el mapa. El aviso de llegada usa un radio de 50 metros.</p>
+          <p id="destino" class="destino-readout">Sin destino seleccionado.</p>
+          <button id="btn-vibrar" disabled>Probar vibración al llegar</button>
+          <p class="note">La vibración depende del dispositivo y navegador. En una computadora puede no estar disponible.</p>
+        </section>
+      </aside>
+
+      <section class="map-card" style="--i:3">
+        <div class="map-heading">
+          <div>
+            <span class="eyebrow">// MAPA INTERACTIVO</span>
+            <h2>Explora a tu alrededor</h2>
+          </div>
+          <span class="badge" id="modo">SIN SEGUIMIENTO</span>
+        </div>
+        <div class="map-frame">
+          <span class="map-tick tl" aria-hidden="true"></span>
+          <span class="map-tick tr" aria-hidden="true"></span>
+          <span class="map-tick bl" aria-hidden="true"></span>
+          <span class="map-tick br" aria-hidden="true"></span>
+          <span class="map-crosshair" aria-hidden="true"></span>
+          <div id="mapa" aria-label="Mapa interactivo de ubicación"></div>
+        </div>
+        <div class="map-footer">
+          <span id="map-status">Cargando mapa…</span>
+          <button id="btn-centrar" disabled>Centrar en mí</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="guide card" style="--i:4">
+      <div class="panel-head"><span class="eyebrow">03 / BITÁCORA</span><span class="panel-no">LOG-03</span></div>
+      <h2>Laboratorio listo para practicar</h2>
+      <div class="guide-grid">
+        <p><strong>Permisos y errores</strong>Prueba permitir o denegar la ubicación. Se informa si no hay posición o se agota el tiempo.</p>
+        <p><strong>Simulación</strong>En Chrome: F12 → More tools → Sensors. Cambia la ubicación y pulsa Obtener ubicación o activa el seguimiento.</p>
+        <p><strong>Sin conexión</strong>La interfaz se guarda tras la primera visita. Las imágenes nuevas del mapa necesitan internet.</p>
+      </div>
+      <p id="pwa-status" class="note">Comprobando Service Worker…</p>
+    </section>
+  </main>
+
+  <footer>
+    <span class="statusbar">
+      <span class="sb-item">GEO:PWA</span>
+      <span class="sb-sep">/</span>
+      <span class="sb-item">UNIDAD&nbsp;II&nbsp;·&nbsp;LAB&nbsp;1</span>
+      <span class="sb-sep">/</span>
+      <span class="sb-item">HTML&nbsp;·&nbsp;CSS&nbsp;·&nbsp;JS</span>
+      <span class="sb-blip" aria-hidden="true"></span>
+    </span>
+  </footer>
+
+  <script>
+    // Refleja el estado del seguimiento (texto de #modo) como clase CSS en <body>.
+    new MutationObserver(() => {
+      document.body.classList.toggle('tracking', document.getElementById('modo').textContent.trim() === 'Seguimiento activo');
+    }).observe(document.getElementById('modo'), { childList: true, characterData: true, subtree: true });
+  </script>
+</body>
+</html>
